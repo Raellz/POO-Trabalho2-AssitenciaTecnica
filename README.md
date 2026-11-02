@@ -1,0 +1,129 @@
+# Sistema de Gestão de Ordens de Serviço
+
+Projeto acadêmico da disciplina GCT052 — Programação Orientada a Objetos. O programa demonstra o controle de clientes, técnicos, equipamentos e ordens de serviço de uma assistência técnica.
+
+## Objetivos
+
+- Aplicar classes, objetos, atributos, métodos e construtores.
+- Praticar encapsulamento, validação, associação, agregação e composição.
+- Demonstrar herança e polimorfismo por meio dos tipos de cliente.
+- Controlar o ciclo de vida de uma ordem de serviço e impedir operações inválidas.
+
+## Requisitos
+
+- JDK 11 ou superior.
+- Não são necessárias bibliotecas externas, banco de dados ou interface gráfica.
+
+## Como compilar e executar
+
+Abra o PowerShell na pasta raiz do projeto e execute:
+
+```powershell
+$classes = Join-Path $env:TEMP "assistencia-tecnica-classes"
+New-Item -ItemType Directory -Force -Path $classes | Out-Null
+$fontes = Get-ChildItem .\src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+javac -encoding UTF-8 -d $classes $fontes
+if ($LASTEXITCODE -eq 0) {
+    java -cp $classes assistencia.app.App
+}
+```
+
+O programa executa uma demonstração com dados de exemplo e imprime os resultados no terminal. Os dados são criados novamente a cada execução; não há armazenamento persistente.
+
+## Funcionalidades
+
+- Cadastro de clientes pessoa física e jurídica, técnicos e equipamentos.
+- Prevenção de IDs/códigos duplicados nos cadastros.
+- Busca de clientes, técnicos, equipamentos e ordens de serviço por identificador.
+- Abertura e listagem de ordens abertas e concluídas.
+- Atribuição de técnico ativo à ordem.
+- Inclusão de itens de serviço e cálculo de valor bruto, desconto e valor final.
+- Início, conclusão e cancelamento de ordens, com validação das transições.
+- Demonstração de polimorfismo nos tipos e descontos de clientes.
+
+## Regras de negócio demonstradas
+
+- Os dados obrigatórios são validados pelos construtores dos modelos.
+- Identificadores devem ser positivos; um cadastro não aceita ID/código repetido.
+- Uma ordem só pode ser aberta com cliente e equipamento cadastrados e pelo menos um técnico ativo. Ao abri-la, o sistema atribui o primeiro técnico ativo cadastrado; enquanto estiver aberta, outro técnico ativo pode ser atribuído.
+- Técnicos inativos não podem ser atribuídos a uma ordem nem iniciar um atendimento.
+- Uma ordem começa como `ABERTA`; pode passar para `EM_ANDAMENTO` ou `CANCELADA`. Uma ordem em andamento pode ser `CONCLUIDA` ou `CANCELADA`.
+- Uma ordem cancelada não pode ser concluída nem receber itens. Uma ordem concluída também não recebe novos itens.
+- Para concluir uma ordem, ela deve possuir pelo menos um item de serviço.
+- Os itens são compostos pela ordem e não podem ser alterados pela lista retornada pelo getter.
+- O código de um equipamento é definido na criação e não pode ser alterado.
+- Cliente pessoa física recebe desconto de 0%; cliente pessoa jurídica recebe desconto de 5%.
+- O valor bruto é a soma dos subtotais dos itens; o desconto é calculado conforme o tipo de cliente; o valor final é o valor bruto menos o desconto.
+
+## Demonstração e casos de teste
+
+O `App` cria clientes pessoa física e jurídica, técnicos ativos e inativos, equipamentos e ordens. Também demonstra:
+
+1. Rejeição de cliente com nome vazio.
+2. Cadastro de pelo menos dois clientes, dois técnicos e dois equipamentos.
+3. Abertura de ordens e atribuição de técnico.
+4. Rejeição de atribuição de técnico inativo e de abertura sem técnico ativo.
+5. Rejeição de início de atendimento quando o técnico foi desativado.
+6. Inclusão de itens e cálculo de subtotal, valor bruto, desconto e valor final.
+7. Conclusão de ordem com itens e rejeição de item em ordem concluída.
+8. Cancelamento de ordem aberta e rejeição de conclusão ou inclusão de itens em ordem cancelada.
+9. Busca e listagem de ordens abertas e concluídas.
+10. Polimorfismo: cada subtipo de cliente informa seu tipo e percentual de desconto.
+
+Exemplo dos cálculos exibidos para a ordem da pessoa jurídica:
+
+```text
+Valor bruto:   R$ 600,00
+Desconto (5%): R$  30,00
+Valor final:   R$ 570,00
+```
+
+Quando uma validação inválida não é bloqueada, a demonstração lança `AssertionError`, indicando que o cenário não passou.
+
+## Organização do código
+
+```text
+src/
+└── assistencia/
+    ├── app/
+    │   └── App.java
+    ├── model/
+    │   ├── Cliente.java
+    │   ├── ClientePessoaFisica.java
+    │   ├── ClientePessoaJuridica.java
+    │   ├── Equipamento.java
+    │   ├── Especialidade.java
+    │   ├── ItemOrdemServico.java
+    │   ├── OrdemServico.java
+    │   ├── Status.java
+    │   ├── Tecnico.java
+    │   └── TipoEquipamento.java
+    └── service/
+        └── AssistenciaTecnica.java
+```
+
+### Classes e relacionamentos
+
+- `Cliente` é abstrata; `ClientePessoaFisica` e `ClientePessoaJuridica` herdam dela e sobrescrevem o tipo e o percentual de desconto.
+- `AssistenciaTecnica` agrega as listas de clientes, técnicos, equipamentos e ordens.
+- Cada `OrdemServico` referencia um cliente, um equipamento e um técnico, e compõe sua lista de `ItemOrdemServico`.
+- `Status`, `Especialidade` e `TipoEquipamento` representam conjuntos definidos de opções por meio de enums.
+
+Representação resumida:
+
+```text
+Cliente <|-- ClientePessoaFisica
+Cliente <|-- ClientePessoaJuridica
+
+AssistenciaTecnica o-- Cliente
+AssistenciaTecnica o-- Tecnico
+AssistenciaTecnica o-- Equipamento
+AssistenciaTecnica o-- OrdemServico
+
+OrdemServico --> Cliente
+OrdemServico --> Tecnico
+OrdemServico --> Equipamento
+OrdemServico *-- ItemOrdemServico
+```
+
+O enunciado completo do projeto está em [GCT052_POO_projeto002.pdf](./GCT052_POO_projeto002.pdf).
