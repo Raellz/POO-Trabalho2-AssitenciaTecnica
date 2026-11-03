@@ -70,43 +70,43 @@ public class OrdemServico {
         return status;
     }
 
-    private void alterarStatus(Status status) {
-        if (status == null) {
-            throw new IllegalArgumentException("Status não pode ser nulo!");
-        }
-        if (status == this.status) {
+    public void iniciarAtendimento() {
+        if (status == Status.EM_ANDAMENTO) {
             return;
         }
-        boolean transicaoValida = (this.status == Status.ABERTA && (status == Status.EM_ANDAMENTO || status == Status.CANCELADA))
-                || (this.status == Status.EM_ANDAMENTO && (status == Status.CONCLUIDA || status == Status.CANCELADA));
-        if (!transicaoValida) {
-            throw new IllegalStateException("Transição de status inválida: " + this.status.getDescricao() + " para " + status.getDescricao() + "!");
+        if (status != Status.ABERTA) {
+            throw new IllegalStateException("Transição de status inválida: " + status.getDescricao()
+                    + " para " + Status.EM_ANDAMENTO.getDescricao() + "!");
         }
-        if (status == Status.CONCLUIDA && itens.isEmpty()) {
-            throw new IllegalStateException("Só é possível concluir a ordem se houver pelo menos um item de serviço.");
-        }
-        if (status == Status.EM_ANDAMENTO && !tecnico.isAtivo()) {
+        if (!tecnico.isAtivo()) {
             throw new IllegalStateException("Não é possível iniciar o atendimento com um técnico inativo!");
         }
-        this.status = status;
-    }
-
-    public void iniciarAtendimento() {
-        if(tecnico.isAtivo() == false){
-            throw new IllegalArgumentException("Não é possível inicial o atendimento com o técnico não ativo!");
-        }
-        alterarStatus(Status.EM_ANDAMENTO);
+        status = Status.EM_ANDAMENTO;
     }
 
     public void concluir() {
-        if(itens.size() < 1){
-            throw new IllegalArgumentException("Só é possivel concluir a ordem de serviço se houver algum item de serviço");
+        if (status == Status.CONCLUIDA) {
+            return;
         }
-        alterarStatus(Status.CONCLUIDA);
+        if (status != Status.EM_ANDAMENTO) {
+            throw new IllegalStateException("Transição de status inválida: " + status.getDescricao()
+                    + " para " + Status.CONCLUIDA.getDescricao() + "!");
+        }
+        if (itens.isEmpty()) {
+            throw new IllegalStateException("Só é possível concluir a ordem se houver pelo menos um item de serviço.");
+        }
+        status = Status.CONCLUIDA;
     }
 
     public void cancelar() {
-        alterarStatus(Status.CANCELADA);
+        if (status == Status.CANCELADA) {
+            return;
+        }
+        if (status != Status.ABERTA && status != Status.EM_ANDAMENTO) {
+            throw new IllegalStateException("Transição de status inválida: " + status.getDescricao()
+                    + " para " + Status.CANCELADA.getDescricao() + "!");
+        }
+        status = Status.CANCELADA;
     }
 
     public List<ItemOrdemServico> getItens() {
@@ -117,8 +117,11 @@ public class OrdemServico {
         if (item == null) {
             throw new IllegalArgumentException("Item não pode ser nulo!");
         }
-        if (this.status != Status.ABERTA) {
-            throw new IllegalStateException("Só é possível adicionar itens a uma ordem aberta!");
+        if (status == Status.CONCLUIDA || status == Status.CANCELADA) {
+            throw new IllegalStateException("Não é possível adicionar itens a uma ordem concluída ou cancelada!");
+        }
+        if (status == Status.ABERTA) {
+            iniciarAtendimento();
         }
         this.itens.add(item);
     }

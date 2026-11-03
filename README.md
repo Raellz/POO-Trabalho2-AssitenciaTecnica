@@ -28,7 +28,7 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-O programa executa uma demonstração com dados de exemplo e imprime os resultados no terminal. Os dados são criados novamente a cada execução; não há armazenamento persistente.
+O `App` executa o fluxo normal com dados de exemplo. Para executar separadamente os cenários inválidos e suas validações, use `assistencia.app.ErrosApp`. Os dados são criados novamente a cada execução; não há armazenamento persistente.
 
 ## Funcionalidades
 
@@ -37,7 +37,8 @@ O programa executa uma demonstração com dados de exemplo e imprime os resultad
 - Busca de clientes, técnicos, equipamentos e ordens de serviço por identificador.
 - Abertura e listagem de ordens abertas e concluídas.
 - Atribuição de técnico ativo à ordem.
-- Inclusão de itens de serviço e cálculo de valor bruto, desconto e valor final.
+- Inclusão de itens de serviço; ao adicionar o primeiro item, a ordem passa automaticamente de `ABERTA` para `EM_ANDAMENTO`.
+- Cálculo de valor bruto, desconto e valor final.
 - Início, conclusão e cancelamento de ordens, com validação das transições.
 - Demonstração de polimorfismo nos tipos e descontos de clientes.
 
@@ -47,8 +48,9 @@ O programa executa uma demonstração com dados de exemplo e imprime os resultad
 - Identificadores devem ser positivos; um cadastro não aceita ID/código repetido.
 - Uma ordem só pode ser aberta com cliente e equipamento cadastrados e pelo menos um técnico ativo. Ao abri-la, o sistema atribui o primeiro técnico ativo cadastrado; enquanto estiver aberta, outro técnico ativo pode ser atribuído.
 - Técnicos inativos não podem ser atribuídos a uma ordem nem iniciar um atendimento.
-- Uma ordem começa como `ABERTA`; pode passar para `EM_ANDAMENTO` ou `CANCELADA`. Uma ordem em andamento pode ser `CONCLUIDA` ou `CANCELADA`.
+- Uma ordem começa como `ABERTA`; ao receber o primeiro item, passa automaticamente para `EM_ANDAMENTO`. Uma ordem aberta também pode ser cancelada; uma ordem em andamento pode ser `CONCLUIDA` ou `CANCELADA`.
 - Uma ordem cancelada não pode ser concluída nem receber itens. Uma ordem concluída também não recebe novos itens.
+- Itens podem ser adicionados enquanto a ordem estiver aberta ou em andamento. O primeiro item inicia o atendimento, desde que o técnico esteja ativo.
 - Para concluir uma ordem, ela deve possuir pelo menos um item de serviço.
 - Os itens são compostos pela ordem e não podem ser alterados pela lista retornada pelo getter.
 - O código de um equipamento é definido na criação e não pode ser alterado.
@@ -57,7 +59,7 @@ O programa executa uma demonstração com dados de exemplo e imprime os resultad
 
 ## Demonstração e casos de teste
 
-O `App` cria clientes pessoa física e jurídica, técnicos ativos e inativos, equipamentos e ordens. Também demonstra:
+O `App` demonstra o fluxo normal de cadastro e atendimento. `ErrosApp` demonstra:
 
 1. Rejeição de cliente com nome vazio.
 2. Cadastro de pelo menos dois clientes, dois técnicos e dois equipamentos.
@@ -65,10 +67,12 @@ O `App` cria clientes pessoa física e jurídica, técnicos ativos e inativos, e
 4. Rejeição de atribuição de técnico inativo e de abertura sem técnico ativo.
 5. Rejeição de início de atendimento quando o técnico foi desativado.
 6. Inclusão de itens e cálculo de subtotal, valor bruto, desconto e valor final.
-7. Conclusão de ordem com itens e rejeição de item em ordem concluída.
-8. Cancelamento de ordem aberta e rejeição de conclusão ou inclusão de itens em ordem cancelada.
-9. Busca e listagem de ordens abertas e concluídas.
-10. Polimorfismo: cada subtipo de cliente informa seu tipo e percentual de desconto.
+7. Rejeição de conclusão de ordem sem itens.
+8. Conclusão de ordem com itens e rejeição de item em ordem concluída.
+9. Cancelamento de ordem aberta e rejeição de conclusão ou inclusão de itens em ordem cancelada.
+10. Rejeição de abertura sem técnico ativo.
+
+O fluxo normal também demonstra buscas, listagens, cálculos e polimorfismo: cada subtipo de cliente informa seu tipo e percentual de desconto.
 
 Exemplo dos cálculos exibidos para a ordem da pessoa jurídica:
 

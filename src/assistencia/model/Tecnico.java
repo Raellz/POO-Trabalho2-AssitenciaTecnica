@@ -22,7 +22,7 @@ public class Tecnico {
         this.id = id;
         this.nome = nome;
         this.especialidade = especialidade;
-        this.ativo = ativo;
+        this.ativo = true;
     }
 
     //Metodos
