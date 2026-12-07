@@ -88,7 +88,8 @@ public class App {
 
         System.out.printf("Ordem 1001 paga por PIX: R$ %.2f%n", ordemPix.getValorPago());
         System.out.printf("Ordem 1002 paga por cartão: R$ %.2f%n", ordemCartao.getValorPago());
-        System.out.printf("Valor final antes do PIX: R$ %.2f%n", ordemPix.calcularValorFinal());
+        System.out.printf("Valor base (após desconto do cliente): R$ %.2f%n",
+                ordemPix.calcularValorFinal());
 
         System.out.println("\n=== 5. Tentativa de pagamento duplicado ===");
         try {
@@ -102,7 +103,7 @@ public class App {
         System.out.println("Ordens concluídas: " + assistencia.listarOrdensPorStatus(Status.CONCLUIDA));
         System.out.println("Ordens abertas: " + assistencia.listarOrdensPorStatus(Status.ABERTA));
         System.out.printf("Faturamento efetivo: R$ %.2f%n", assistencia.calcularFaturamento());
-        System.out.println("A ordem 1003 não entrou no faturamento porque não está paga.");
+        System.out.printf("Ordem 1003 paga? %s%n", ordemNaoPaga.isPaga() ? "sim" : "não");
 
         System.out.println("\n=== Funcionalidades anteriores ===");
         System.out.println("Busca da ordem 1001: " + assistencia.buscarOrdemPorId("1001"));

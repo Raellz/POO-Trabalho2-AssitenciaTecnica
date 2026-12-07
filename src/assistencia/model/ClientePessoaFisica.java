@@ -14,7 +14,7 @@ public class ClientePessoaFisica extends Cliente {
     }
 
     //Gets
-    public String getCPF(){
+    public String getCpf(){
         return cpf;
     }
 

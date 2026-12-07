@@ -80,18 +80,15 @@ O `App` demonstra os seis cenários exigidos pelo Projeto Final:
 5. Tentativa de pagamento duplicado.
 6. Listagem das ordens por status e cálculo do faturamento pago.
 
-`ErrosApp` demonstra também os cenários anteriores do Projeto 02:
+`ErrosApp` demonstra cenários inválidos do Projeto 02:
 
 1. Rejeição de cliente com nome vazio.
-2. Cadastro de pelo menos dois clientes, dois técnicos e dois equipamentos.
-3. Abertura de ordens e atribuição de técnico.
-4. Rejeição de atribuição de técnico inativo e de abertura sem técnico ativo.
-5. Rejeição de início de atendimento quando o técnico foi desativado.
-6. Inclusão de itens e cálculo de subtotal, valor bruto, desconto e valor final.
-7. Rejeição de conclusão de ordem sem itens.
-8. Conclusão de ordem com itens e rejeição de item em ordem concluída.
-9. Cancelamento de ordem aberta e rejeição de conclusão ou inclusão de itens em ordem cancelada.
-10. Rejeição de abertura sem técnico ativo.
+2. Rejeição de conclusão de ordem sem itens.
+3. Rejeição de atribuição de técnico inativo.
+4. Rejeição de início de atendimento e inclusão de item após desativar o técnico.
+5. Rejeição de inclusão de item em ordem concluída.
+6. Rejeição de conclusão e inclusão de item em ordem cancelada.
+7. Rejeição de abertura de ordem sem técnico ativo.
 
 O fluxo normal também demonstra buscas, listagens, cálculos e polimorfismo: cada subtipo de cliente informa seu tipo e percentual de desconto.
 
@@ -111,7 +108,7 @@ Quando uma validação inválida não é bloqueada, a demonstração lança `Ass
 src/
 └── assistencia/
     ├── app/
-    │   └── App.java
+    │   ├── App.java
     │   └── ErrosApp.java
     ├── model/
     │   ├── CadastroDuplicadoException.java
