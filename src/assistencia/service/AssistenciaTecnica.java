@@ -27,7 +27,7 @@ public class AssistenciaTecnica {
         if (cliente == null) {
             throw new IllegalArgumentException("Cliente não pode ser nulo!");
         }
-        if (buscarClientePorId(String.valueOf(cliente.getId())) != null) {
+        if (buscarClientePorId(cliente.getId()) != null) {
             throw new CadastroDuplicadoException("Já existe um cliente com esse ID!");
         }
         clientes.add(cliente);
@@ -37,7 +37,7 @@ public class AssistenciaTecnica {
         if (tecnico == null) {
             throw new IllegalArgumentException("Técnico não pode ser nulo!");
         }
-        if (buscarTecnicoPorId(String.valueOf(tecnico.getId())) != null) {
+        if (buscarTecnicoPorId(tecnico.getId()) != null) {
             throw new CadastroDuplicadoException("Já existe um técnico com esse ID!");
         }
         tecnicos.add(tecnico);
@@ -47,10 +47,8 @@ public class AssistenciaTecnica {
         if (equipamento == null) {
             throw new IllegalArgumentException("Equipamento não pode ser nulo!");
         }
-        for (Equipamento cadastrado : equipamentos) {
-            if (cadastrado.getCodigo() == equipamento.getCodigo()) {
-                throw new CadastroDuplicadoException("Já existe um equipamento com esse código!");
-            }
+        if (buscarEquipamentoPorId(equipamento.getCodigo()) != null) {
+            throw new CadastroDuplicadoException("Já existe um equipamento com esse código!");
         }
         equipamentos.add(equipamento);
     }
@@ -59,7 +57,7 @@ public class AssistenciaTecnica {
         if (peca == null) {
             throw new IllegalArgumentException("Peça não pode ser nula!");
         }
-        String codigo = peca.getCodigo().trim();
+        String codigo = peca.getCodigo();
         if (pecas.containsKey(codigo)) {
             throw new CadastroDuplicadoException("Já existe uma peça com esse código!");
         }
@@ -87,10 +85,18 @@ public class AssistenciaTecnica {
         if (ordensServico.containsKey(chave)) {
             throw new CadastroDuplicadoException("Já existe uma ordem de serviço com esse ID!");
         }
-        if (cliente == null || buscarClientePorId(String.valueOf(cliente.getId())) == null) {
+        if (cliente == null) {
             throw new IllegalArgumentException("O cliente precisa estar cadastrado!");
         }
-        if (equipamento == null || buscarEquipamentoPorId(String.valueOf(equipamento.getCodigo())) == null) {
+        if (equipamento == null) {
+            throw new IllegalArgumentException("O equipamento precisa estar cadastrado!");
+        }
+        Cliente clienteCadastrado = buscarClientePorId(cliente.getId());
+        if (clienteCadastrado == null) {
+            throw new IllegalArgumentException("O cliente precisa estar cadastrado!");
+        }
+        Equipamento equipamentoCadastrado = buscarEquipamentoPorId(equipamento.getCodigo());
+        if (equipamentoCadastrado == null) {
             throw new IllegalArgumentException("O equipamento precisa estar cadastrado!");
         }
         Tecnico tecnicoAtivo = null;
@@ -104,8 +110,6 @@ public class AssistenciaTecnica {
             throw new OperacaoInvalidaException("Cadastre pelo menos um técnico ativo antes de abrir uma ordem de serviço!");
         }
 
-        Cliente clienteCadastrado = buscarClientePorId(String.valueOf(cliente.getId()));
-        Equipamento equipamentoCadastrado = buscarEquipamentoPorId(String.valueOf(equipamento.getCodigo()));
         OrdemServico ordem = new OrdemServico(idOrdem, clienteCadastrado, equipamentoCadastrado, tecnicoAtivo);
         ordensServico.put(chave, ordem);
         return ordem;
@@ -124,7 +128,10 @@ public class AssistenciaTecnica {
     }
 
     public Cliente buscarClientePorId(String id) {
-        int idBuscado = converterId(id, "cliente");
+        return buscarClientePorId(converterId(id, "cliente"));
+    }
+
+    private Cliente buscarClientePorId(int idBuscado) {
         for (Cliente cliente : clientes) {
             if (cliente.getId() == idBuscado) {
                 return cliente;
@@ -134,7 +141,10 @@ public class AssistenciaTecnica {
     }
 
     public Tecnico buscarTecnicoPorId(String id) {
-        int idBuscado = converterId(id, "técnico");
+        return buscarTecnicoPorId(converterId(id, "técnico"));
+    }
+
+    private Tecnico buscarTecnicoPorId(int idBuscado) {
         for (Tecnico tecnico : tecnicos) {
             if (tecnico.getId() == idBuscado) {
                 return tecnico;
@@ -144,7 +154,10 @@ public class AssistenciaTecnica {
     }
 
     public Equipamento buscarEquipamentoPorId(String id) {
-        int idBuscado = converterId(id, "equipamento");
+        return buscarEquipamentoPorId(converterId(id, "equipamento"));
+    }
+
+    private Equipamento buscarEquipamentoPorId(int idBuscado) {
         for (Equipamento equipamento : equipamentos) {
             if (equipamento.getCodigo() == idBuscado) {
                 return equipamento;
@@ -182,9 +195,7 @@ public class AssistenciaTecnica {
     public double calcularFaturamento() {
         double faturamento = 0.0;
         for (OrdemServico ordem : ordensServico.values()) {
-            if (ordem.isPaga()) {
-                faturamento += ordem.getValorPago();
-            }
+            faturamento += ordem.getValorPago();
         }
         return faturamento;
     }

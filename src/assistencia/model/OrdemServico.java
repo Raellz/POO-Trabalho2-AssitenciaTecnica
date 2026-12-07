@@ -14,7 +14,6 @@ public class OrdemServico {
     private Status status;
     private FormaPagamento formaPagamento;
     private double valorPago;
-    private boolean paga;
 
     public OrdemServico(int id, Cliente cliente, Equipamento equipamento, Tecnico tecnico) {
         if (id <= 0) {
@@ -42,7 +41,6 @@ public class OrdemServico {
         this.status = Status.ABERTA;
         this.formaPagamento = null;
         this.valorPago = 0.0;
-        this.paga = false;
     }
 
     public int getId() {
@@ -145,19 +143,13 @@ public class OrdemServico {
         if (status == Status.CONCLUIDA || status == Status.CANCELADA) {
             throw new OperacaoInvalidaException("Não é possível adicionar peças a uma ordem concluída ou cancelada!");
         }
-        if (quantidade <= 0) {
-            throw new IllegalArgumentException("Quantidade da peça inválida!");
-        }
-        if (quantidade > peca.getQuantidadeEstoque()) {
-            throw new EstoqueInsuficienteException("Quantidade solicitada maior que o estoque disponível!");
-        }
 
         ItemPeca itemPeca = new ItemPeca(peca, quantidade);
-        peca.retirarEstoque(quantidade);
-        this.itensPeca.add(itemPeca);
         if (status == Status.ABERTA) {
             iniciarAtendimento();
         }
+        peca.retirarEstoque(quantidade);
+        this.itensPeca.add(itemPeca);
     }
 
     public double calcularValorBruto() {
@@ -186,22 +178,21 @@ public class OrdemServico {
         if (status != Status.CONCLUIDA) {
             throw new OperacaoInvalidaException("Só é possível pagar uma ordem concluída!");
         }
-        if (paga) {
+        if (formaPagamento != null) {
             throw new OperacaoInvalidaException("Esta ordem já foi paga!");
         }
 
         double valorBase = calcularValorFinal();
         this.valorPago = forma.calcularValorCobrado(valorBase);
         this.formaPagamento = forma;
-        this.paga = true;
     }
 
     public boolean isPaga() {
-        return paga;
+        return formaPagamento != null;
     }
 
     public double getValorPago() {
-        return paga ? valorPago : 0.0;
+        return valorPago;
     }
 
     public FormaPagamento getFormaPagamento() {
@@ -228,7 +219,7 @@ public class OrdemServico {
         }
         resumoPecas.append("]");
 
-        String pagamento = paga
+        String pagamento = formaPagamento != null
                 ? ", Forma de pagamento=" + formaPagamento
                   + ", Valor pago=R$ " + String.format("%.2f", valorPago)
                 : ", Forma de pagamento=Nenhuma";

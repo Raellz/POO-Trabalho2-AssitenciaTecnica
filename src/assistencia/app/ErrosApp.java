@@ -4,7 +4,9 @@ import assistencia.model.Cliente;
 import assistencia.model.ClientePessoaFisica;
 import assistencia.model.Equipamento;
 import assistencia.model.Especialidade;
+import assistencia.model.EstoqueInsuficienteException;
 import assistencia.model.ItemOrdemServico;
+import assistencia.model.OperacaoInvalidaException;
 import assistencia.model.OrdemServico;
 import assistencia.model.Tecnico;
 import assistencia.model.TipoEquipamento;
@@ -17,7 +19,7 @@ public class ErrosApp {
                 1, "Ana Silva", "ana@email.com", "35999990000", "123.456.789-00");
         Tecnico tecnicoAtivo = new Tecnico(1, "Carlos", Especialidade.NOTEBOOK);
         Tecnico tecnicoInativo = new Tecnico(2, "Paulo", Especialidade.DESKTOP);
-        tecnicoAtivo.ativar();
+        tecnicoInativo.desativar();
 
         Equipamento equipamento = new Equipamento(
                 1, TipoEquipamento.NOTEBOOK, "Lenovo", "ThinkPad", "Não liga");
@@ -76,7 +78,8 @@ public class ErrosApp {
         try {
             acao.run();
             throw new AssertionError("A validação não impediu o cenário inválido: " + cenario);
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        } catch (IllegalArgumentException | IllegalStateException
+                | OperacaoInvalidaException | EstoqueInsuficienteException e) {
             System.out.println("Bloqueado como esperado - " + cenario + ": " + e.getMessage());
         }
     }

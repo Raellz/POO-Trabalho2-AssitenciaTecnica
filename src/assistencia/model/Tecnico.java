@@ -59,10 +59,6 @@ public class Tecnico {
         this.especialidade = especialidade;
     }
 
-    public void setAtivo(boolean ativo) {
-        this.ativo = ativo;
-    }
-
     @Override
     public String toString() {
         return "Técnico [ID=" + id + 

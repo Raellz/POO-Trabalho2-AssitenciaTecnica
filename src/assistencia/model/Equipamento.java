@@ -65,7 +65,7 @@ public class Equipamento {
     @Override
     public String toString() {
         return "Equipamento [Código=" + codigo +
-               ", Tipo=" + tipoEquipamento.getTipo() +
+               ", Tipo=" + tipoEquipamento.getDescricao() +
                ", Marca=" + marca +
                ", Modelo=" + modelo +
                ", Descrição=" + descricao + "]";

@@ -46,10 +46,16 @@ public abstract class Cliente{
 
     //Sets dos Atributos não final 
     public void setEmail(String email) {
+        if (email == null || email.isBlank() || !email.contains("@")) {
+            throw new IllegalArgumentException("Email invalido");
+        }
         this.email = email;
     }
 
     public void setTelefone(String telefone) {
+        if (telefone == null || telefone.isBlank()) {
+            throw new IllegalArgumentException("Telefone invalido");
+        }
         this.telefone = telefone;
     }
 
@@ -73,8 +79,5 @@ public abstract class Cliente{
             " | Telefone: " + telefone + 
             " | Desconto: " + getDescontoPercentual() + "%";
     }
-
-    //ToString
-    
 
 }

@@ -7,13 +7,13 @@ public enum TipoEquipamento{
     IMPRESSORA("Impressora"),
     OUTRO("Outros");
 
-    private final String tipo;
+    private final String descricao;
 
-    TipoEquipamento(String tipo){
-        this.tipo = tipo;
+    TipoEquipamento(String descricao){
+        this.descricao = descricao;
     }
 
-    public String getTipo(){
-        return tipo;
+    public String getDescricao(){
+        return descricao;
     }
 }

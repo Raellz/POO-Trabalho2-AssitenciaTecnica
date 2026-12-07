@@ -49,6 +49,6 @@ public class ClientePessoaJuridica extends Cliente{
 
     @Override
     public String toString(){
-        return super.toString() + " | CNPJ: " + cnpj;
+        return super.toString() + " | CNPJ: " + cnpj + " | Razão social: " + razaoSocial;
     }
 }
