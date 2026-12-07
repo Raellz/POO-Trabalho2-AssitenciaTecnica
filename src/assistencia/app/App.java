@@ -1,12 +1,19 @@
 package assistencia.app;
 
-import assistencia.model.Cliente;
+import assistencia.model.CadastroDuplicadoException;
 import assistencia.model.ClientePessoaFisica;
 import assistencia.model.ClientePessoaJuridica;
 import assistencia.model.Equipamento;
 import assistencia.model.Especialidade;
+import assistencia.model.EstoqueInsuficienteException;
+import assistencia.model.FormaPagamento;
 import assistencia.model.ItemOrdemServico;
+import assistencia.model.OperacaoInvalidaException;
 import assistencia.model.OrdemServico;
+import assistencia.model.PagamentoCartao;
+import assistencia.model.PagamentoPix;
+import assistencia.model.Peca;
+import assistencia.model.Status;
 import assistencia.model.Tecnico;
 import assistencia.model.TipoEquipamento;
 import assistencia.service.AssistenciaTecnica;
@@ -15,7 +22,7 @@ public class App {
     public static void main(String[] args) {
         AssistenciaTecnica assistencia = new AssistenciaTecnica();
 
-        System.out.println("=== Cadastro de clientes ===");
+        System.out.println("=== Preparação do sistema ===");
         ClientePessoaFisica clientePessoaFisica = new ClientePessoaFisica(
                 1, "Ana Silva", "ana@email.com", "35999990000", "123.456.789-00");
         ClientePessoaJuridica clientePessoaJuridica = new ClientePessoaJuridica(
@@ -23,9 +30,7 @@ public class App {
                 "12.345.678/0001-90", "Empresa Exemplo Ltda.");
         assistencia.cadastrarCliente(clientePessoaFisica);
         assistencia.cadastrarCliente(clientePessoaJuridica);
-        System.out.println("Clientes: " + assistencia.getClientes());
 
-        System.out.println("\n=== Cadastro de técnicos e equipamentos ===");
         Tecnico tecnicoUm = new Tecnico(1, "Carlos", Especialidade.NOTEBOOK);
         Tecnico tecnicoDois = new Tecnico(2, "Mariana", Especialidade.SMARTPHONE);
         assistencia.cadastrarTecnico(tecnicoUm);
@@ -36,55 +41,73 @@ public class App {
         assistencia.cadastrarEquipamento(notebook);
         assistencia.cadastrarEquipamento(celular);
 
-        System.out.println("Técnicos: " + assistencia.getTecnicos());
-        System.out.println("Equipamentos: " + assistencia.getEquipamentos());
+        Peca bateria = new Peca("PEC-001", "Bateria", 250.00, 5);
+        Peca tela = new Peca("PEC-002", "Tela", 400.00, 3);
 
-        System.out.println("\n=== Abertura e atribuição de ordens ===");
-        OrdemServico ordemConcluida = assistencia.abrirOrdemServico("1001", clientePessoaJuridica, notebook);
-        OrdemServico ordemCancelada = assistencia.abrirOrdemServico("1002", clientePessoaFisica, celular);
-        OrdemServico ordemAberta = assistencia.abrirOrdemServico("1003", clientePessoaFisica, notebook);
-        ordemCancelada.setTecnico(tecnicoDois);
-        ordemAberta.setTecnico(tecnicoDois);
+        System.out.println("\n=== 1. Cadastro e consulta de peças ===");
+        assistencia.cadastrarPeca(bateria);
+        assistencia.cadastrarPeca(tela);
+        System.out.println("Peças cadastradas: " + assistencia.getPecas());
+        System.out.println("Consulta: " + assistencia.buscarPecaPorCodigo("PEC-001"));
 
-        System.out.println("Busca de cliente: " + assistencia.buscarClientePorId("1"));
-        System.out.println("Busca de técnico: " + assistencia.buscarTecnicoPorId("2"));
-        System.out.println("Busca de equipamento: " + assistencia.buscarEquipamentoPorId("1"));
-        System.out.println("Busca de ordem: " + assistencia.buscarOrdemPorId("1001"));
-        System.out.println("Busca de ordem: " + assistencia.buscarOrdemPorId("1002"));
-        System.out.println("Busca de ordem: " + assistencia.buscarOrdemPorId("1003"));
-
-        System.out.println("\n=== Itens e cálculo de valores ===");
-        ordemConcluida.adicionarItem(new ItemOrdemServico("Diagnóstico", 1, 100.00));
-        System.out.println("Status da ordem 1001 após o primeiro item: "
-                + ordemConcluida.getStatus());
-        ordemConcluida.adicionarItem(new ItemOrdemServico("Troca de peça", 2, 250.00));
-        ordemCancelada.adicionarItem(new ItemOrdemServico("Troca de tela", 1, 400.00));
-
-        System.out.printf("Valor bruto da ordem 1001: R$ %.2f%n",
-                ordemConcluida.calcularValorBruto());
-        System.out.printf("Desconto da pessoa jurídica (5%%): R$ %.2f%n",
-                ordemConcluida.calcularDesconto());
-        System.out.printf("Valor final da ordem 1001: R$ %.2f%n",
-                ordemConcluida.calcularValorFinal());
-        System.out.printf("Desconto da pessoa física (0%%): R$ %.2f%n",
-                ordemCancelada.calcularDesconto());
-        System.out.println("Itens da ordem 1001: " + ordemConcluida.getItens());
-
-        System.out.println("\n=== Concluir e cancelar ordens ===");
-        ordemConcluida.concluir();
-        ordemCancelada.cancelar();
-        System.out.println("Ordem 1001 concluída: " + ordemConcluida.getStatus());
-        System.out.println("Ordem 1002 cancelada: " + ordemCancelada.getStatus());
-
-        System.out.println("\n=== Polimorfismo de clientes ===");
-        for (Cliente cliente : assistencia.getClientes()) {
-            System.out.printf("%s: %s - desconto de %.0f%%%n",
-                    cliente.getTipo(), cliente.getNome(), cliente.getDescontoPercentual());
+        try {
+            assistencia.cadastrarPeca(new Peca("PEC-001", "Bateria duplicada", 300.00, 2));
+        } catch (CadastroDuplicadoException e) {
+            System.out.println("Erro tratado: " + e.getMessage());
         }
 
-        System.out.println("\n=== Listagens ===");
-        System.out.println("Ordens abertas: " + assistencia.listarOrdensAbertas());
-        System.out.println("Ordens concluídas: " + assistencia.listarOrdensConcluidas());
+        System.out.println("\n=== 2. Uso de peça em uma ordem ===");
+        OrdemServico ordemPix = assistencia.abrirOrdemServico("1001", clientePessoaJuridica, notebook);
+        ordemPix.adicionarItem(new ItemOrdemServico("Diagnóstico", 1, 100.00));
+        assistencia.adicionarPecaNaOrdem("1001", "PEC-001", 2);
+        System.out.printf("Estoque da bateria após o uso: %d unidades%n", bateria.getQuantidadeEstoque());
+        System.out.println("Peças da ordem 1001: " + ordemPix.getItensPeca());
+
+        System.out.println("\n=== 3. Tentativa de uso acima do estoque ===");
+        try {
+            assistencia.adicionarPecaNaOrdem("1001", "PEC-001", 4);
+        } catch (EstoqueInsuficienteException e) {
+            System.out.println("Erro tratado: " + e.getMessage());
+            System.out.printf("Estoque preservado: %d unidades%n", bateria.getQuantidadeEstoque());
+        }
+
+        System.out.println("\n=== 4. Conclusão e pagamento das ordens ===");
+        OrdemServico ordemCartao = assistencia.abrirOrdemServico("1002", clientePessoaFisica, celular);
+        ordemCartao.adicionarItem(new ItemOrdemServico("Troca de tela", 1, 400.00));
+
+        OrdemServico ordemNaoPaga = assistencia.abrirOrdemServico("1003", clientePessoaFisica, notebook);
+
+        ordemPix.concluir();
+        ordemCartao.concluir();
+
+        FormaPagamento pagamentoPix = new PagamentoPix();
+        FormaPagamento pagamentoCartao = new PagamentoCartao();
+
+        ordemPix.registrarPagamento(pagamentoPix);
+        ordemCartao.registrarPagamento(pagamentoCartao);
+
+        System.out.printf("Ordem 1001 paga por PIX: R$ %.2f%n", ordemPix.getValorPago());
+        System.out.printf("Ordem 1002 paga por cartão: R$ %.2f%n", ordemCartao.getValorPago());
+        System.out.printf("Valor final antes do PIX: R$ %.2f%n", ordemPix.calcularValorFinal());
+
+        System.out.println("\n=== 5. Tentativa de pagamento duplicado ===");
+        try {
+            ordemPix.registrarPagamento(new PagamentoCartao());
+        } catch (OperacaoInvalidaException e) {
+            System.out.println("Erro tratado: " + e.getMessage());
+            System.out.printf("Valor pago permaneceu: R$ %.2f%n", ordemPix.getValorPago());
+        }
+
+        System.out.println("\n=== 6. Consulta por status e faturamento ===");
+        System.out.println("Ordens concluídas: " + assistencia.listarOrdensPorStatus(Status.CONCLUIDA));
+        System.out.println("Ordens abertas: " + assistencia.listarOrdensPorStatus(Status.ABERTA));
+        System.out.printf("Faturamento efetivo: R$ %.2f%n", assistencia.calcularFaturamento());
+        System.out.println("A ordem 1003 não entrou no faturamento porque não está paga.");
+
+        System.out.println("\n=== Funcionalidades anteriores ===");
+        System.out.println("Busca da ordem 1001: " + assistencia.buscarOrdemPorId("1001"));
+        System.out.println("Peça no estoque: " + assistencia.buscarPecaPorCodigo("PEC-002"));
+
         System.out.println("\nDemonstração concluída.");
     }
 }

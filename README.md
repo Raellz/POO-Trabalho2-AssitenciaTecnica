@@ -8,6 +8,7 @@ Projeto acadêmico da disciplina GCT052 — Programação Orientada a Objetos. O
 - Praticar encapsulamento, validação, associação, agregação e composição.
 - Demonstrar herança e polimorfismo por meio dos tipos de cliente.
 - Controlar o ciclo de vida de uma ordem de serviço e impedir operações inválidas.
+- Aplicar `Map`, `Generics`, interfaces, polimorfismo e exceções personalizadas.
 
 ## Requisitos
 
@@ -35,6 +36,12 @@ O `App` executa o fluxo normal com dados de exemplo. Para executar separadamente
 - Cadastro de clientes pessoa física e jurídica, técnicos e equipamentos.
 - Prevenção de IDs/códigos duplicados nos cadastros.
 - Busca de clientes, técnicos, equipamentos e ordens de serviço por identificador.
+- Cadastro, consulta e reposição de peças em estoque com `Map<String, Peca>`.
+- Utilização de peças em ordens e atualização automática do estoque.
+- Pagamento por PIX com 5% de desconto adicional e pagamento por cartão.
+- Registro de uma única forma de pagamento para ordens concluídas.
+- Consulta de ordens por status e cálculo do faturamento efetivamente pago.
+- Exceções personalizadas para cadastros duplicados, estoque insuficiente e operações inválidas.
 - Abertura e listagem de ordens abertas e concluídas.
 - Atribuição de técnico ativo à ordem.
 - Inclusão de itens de serviço; ao adicionar o primeiro item, a ordem passa automaticamente de `ABERTA` para `EM_ANDAMENTO`.
@@ -56,10 +63,24 @@ O `App` executa o fluxo normal com dados de exemplo. Para executar separadamente
 - O código de um equipamento é definido na criação e não pode ser alterado.
 - Cliente pessoa física recebe desconto de 0%; cliente pessoa jurídica recebe desconto de 5%.
 - O valor bruto é a soma dos subtotais dos itens; o desconto é calculado conforme o tipo de cliente; o valor final é o valor bruto menos o desconto.
+- O valor bruto também inclui os subtotais das peças utilizadas.
+- Uma peça não pode ser usada em quantidade maior que a disponível no estoque.
+- Uma ordem concluída ou cancelada não recebe peças.
+- O pagamento só é permitido uma vez e somente para uma ordem concluída.
+- O faturamento soma apenas o valor efetivamente pago das ordens pagas.
 
 ## Demonstração e casos de teste
 
-O `App` demonstra o fluxo normal de cadastro e atendimento. `ErrosApp` demonstra:
+O `App` demonstra os seis cenários exigidos pelo Projeto Final:
+
+1. Cadastro de duas peças, consulta e tentativa de cadastro duplicado.
+2. Utilização de uma peça em uma ordem e redução do estoque.
+3. Tentativa de utilizar peças além do disponível, mantendo o estoque inalterado.
+4. Conclusão de ordens e pagamentos por PIX e cartão.
+5. Tentativa de pagamento duplicado.
+6. Listagem das ordens por status e cálculo do faturamento pago.
+
+`ErrosApp` demonstra também os cenários anteriores do Projeto 02:
 
 1. Rejeição de cliente com nome vazio.
 2. Cadastro de pelo menos dois clientes, dois técnicos e dois equipamentos.
@@ -91,14 +112,23 @@ src/
 └── assistencia/
     ├── app/
     │   └── App.java
+    │   └── ErrosApp.java
     ├── model/
+    │   ├── CadastroDuplicadoException.java
     │   ├── Cliente.java
     │   ├── ClientePessoaFisica.java
     │   ├── ClientePessoaJuridica.java
     │   ├── Equipamento.java
     │   ├── Especialidade.java
+    │   ├── EstoqueInsuficienteException.java
+    │   ├── FormaPagamento.java
+    │   ├── ItemPeca.java
     │   ├── ItemOrdemServico.java
+    │   ├── OperacaoInvalidaException.java
     │   ├── OrdemServico.java
+    │   ├── PagamentoCartao.java
+    │   ├── PagamentoPix.java
+    │   ├── Peca.java
     │   ├── Status.java
     │   ├── Tecnico.java
     │   └── TipoEquipamento.java
@@ -110,7 +140,10 @@ src/
 
 - `Cliente` é abstrata; `ClientePessoaFisica` e `ClientePessoaJuridica` herdam dela e sobrescrevem o tipo e o percentual de desconto.
 - `AssistenciaTecnica` agrega as listas de clientes, técnicos, equipamentos e ordens.
+- `AssistenciaTecnica` utiliza `Map<String, Peca>` para peças e `Map<String, OrdemServico>` para ordens.
 - Cada `OrdemServico` referencia um cliente, um equipamento e um técnico, e compõe sua lista de `ItemOrdemServico`.
+- `OrdemServico` também compõe sua lista de `ItemPeca` e registra uma `FormaPagamento`.
+- `PagamentoPix` aplica 5% de desconto; `PagamentoCartao` não aplica desconto adicional.
 - `Status`, `Especialidade` e `TipoEquipamento` representam conjuntos definidos de opções por meio de enums.
 
 Representação resumida:
@@ -128,6 +161,14 @@ OrdemServico --> Cliente
 OrdemServico --> Tecnico
 OrdemServico --> Equipamento
 OrdemServico *-- ItemOrdemServico
+OrdemServico *-- ItemPeca
+OrdemServico --> FormaPagamento
+
+FormaPagamento <|.. PagamentoPix
+FormaPagamento <|.. PagamentoCartao
+
+AssistenciaTecnica o-- Peca
+Peca <-- ItemPeca
 ```
 
-O enunciado completo do projeto está em [GCT052_POO_projeto002.pdf](./GCT052_POO_projeto002.pdf).
+O enunciado completo do projeto está em [GCT052_POO_projeto003.pdf](./GCT052_POO_projeto003.pdf).

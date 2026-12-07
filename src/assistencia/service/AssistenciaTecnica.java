@@ -2,11 +2,16 @@ package assistencia.service;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+import assistencia.model.CadastroDuplicadoException;
 import assistencia.model.Cliente;
 import assistencia.model.Equipamento;
+import assistencia.model.OperacaoInvalidaException;
 import assistencia.model.OrdemServico;
+import assistencia.model.Peca;
 import assistencia.model.Status;
 import assistencia.model.Tecnico;
 
@@ -15,14 +20,15 @@ public class AssistenciaTecnica {
     private final List<Cliente> clientes = new ArrayList<>();
     private final List<Tecnico> tecnicos = new ArrayList<>();
     private final List<Equipamento> equipamentos = new ArrayList<>();
-    private final List<OrdemServico> ordensServico = new ArrayList<>();
+    private final Map<String, Peca> pecas = new LinkedHashMap<>();
+    private final Map<String, OrdemServico> ordensServico = new LinkedHashMap<>();
 
     public void cadastrarCliente(Cliente cliente) {
         if (cliente == null) {
             throw new IllegalArgumentException("Cliente não pode ser nulo!");
         }
         if (buscarClientePorId(String.valueOf(cliente.getId())) != null) {
-            throw new IllegalArgumentException("Já existe um cliente com esse ID!");
+            throw new CadastroDuplicadoException("Já existe um cliente com esse ID!");
         }
         clientes.add(cliente);
     }
@@ -32,7 +38,7 @@ public class AssistenciaTecnica {
             throw new IllegalArgumentException("Técnico não pode ser nulo!");
         }
         if (buscarTecnicoPorId(String.valueOf(tecnico.getId())) != null) {
-            throw new IllegalArgumentException("Já existe um técnico com esse ID!");
+            throw new CadastroDuplicadoException("Já existe um técnico com esse ID!");
         }
         tecnicos.add(tecnico);
     }
@@ -43,16 +49,43 @@ public class AssistenciaTecnica {
         }
         for (Equipamento cadastrado : equipamentos) {
             if (cadastrado.getCodigo() == equipamento.getCodigo()) {
-                throw new IllegalArgumentException("Já existe um equipamento com esse código!");
+                throw new CadastroDuplicadoException("Já existe um equipamento com esse código!");
             }
         }
         equipamentos.add(equipamento);
     }
 
+    public void cadastrarPeca(Peca peca) {
+        if (peca == null) {
+            throw new IllegalArgumentException("Peça não pode ser nula!");
+        }
+        String codigo = peca.getCodigo().trim();
+        if (pecas.containsKey(codigo)) {
+            throw new CadastroDuplicadoException("Já existe uma peça com esse código!");
+        }
+        pecas.put(codigo, peca);
+    }
+
+    public Peca buscarPecaPorCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            throw new IllegalArgumentException("Código da peça inválido!");
+        }
+        return pecas.get(codigo.trim());
+    }
+
+    public void reporPeca(String codigo, int quantidade) {
+        Peca peca = buscarPecaPorCodigo(codigo);
+        if (peca == null) {
+            throw new OperacaoInvalidaException("Peça não encontrada!");
+        }
+        peca.reporEstoque(quantidade);
+    }
+
     public OrdemServico abrirOrdemServico(String id, Cliente cliente, Equipamento equipamento) {
         int idOrdem = converterId(id, "ordem de serviço");
-        if (buscarOrdemPorId(String.valueOf(idOrdem)) != null) {
-            throw new IllegalArgumentException("Já existe uma ordem de serviço com esse ID!");
+        String chave = String.valueOf(idOrdem);
+        if (ordensServico.containsKey(chave)) {
+            throw new CadastroDuplicadoException("Já existe uma ordem de serviço com esse ID!");
         }
         if (cliente == null || buscarClientePorId(String.valueOf(cliente.getId())) == null) {
             throw new IllegalArgumentException("O cliente precisa estar cadastrado!");
@@ -68,14 +101,26 @@ public class AssistenciaTecnica {
             }
         }
         if (tecnicoAtivo == null) {
-            throw new IllegalStateException("Cadastre pelo menos um técnico ativo antes de abrir uma ordem de serviço!");
+            throw new OperacaoInvalidaException("Cadastre pelo menos um técnico ativo antes de abrir uma ordem de serviço!");
         }
 
         Cliente clienteCadastrado = buscarClientePorId(String.valueOf(cliente.getId()));
         Equipamento equipamentoCadastrado = buscarEquipamentoPorId(String.valueOf(equipamento.getCodigo()));
         OrdemServico ordem = new OrdemServico(idOrdem, clienteCadastrado, equipamentoCadastrado, tecnicoAtivo);
-        ordensServico.add(ordem);
+        ordensServico.put(chave, ordem);
         return ordem;
+    }
+
+    public void adicionarPecaNaOrdem(String idOrdem, String codigoPeca, int quantidade) {
+        OrdemServico ordem = buscarOrdemPorId(idOrdem);
+        if (ordem == null) {
+            throw new OperacaoInvalidaException("Ordem de serviço não encontrada!");
+        }
+        Peca peca = buscarPecaPorCodigo(codigoPeca);
+        if (peca == null) {
+            throw new OperacaoInvalidaException("Peça não encontrada!");
+        }
+        ordem.adicionarPeca(peca, quantidade);
     }
 
     public Cliente buscarClientePorId(String id) {
@@ -110,12 +155,7 @@ public class AssistenciaTecnica {
 
     public OrdemServico buscarOrdemPorId(String id) {
         int idBuscado = converterId(id, "ordem de serviço");
-        for (OrdemServico ordem : ordensServico) {
-            if (ordem.getId() == idBuscado) {
-                return ordem;
-            }
-        }
-        return null;
+        return ordensServico.get(String.valueOf(idBuscado));
     }
 
     public List<OrdemServico> listarOrdensAbertas() {
@@ -124,6 +164,33 @@ public class AssistenciaTecnica {
 
     public List<OrdemServico> listarOrdensConcluidas() {
         return listarOrdensPorStatus(Status.CONCLUIDA);
+    }
+
+    public List<OrdemServico> listarOrdensPorStatus(Status status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Status inválido!");
+        }
+        List<OrdemServico> resultado = new ArrayList<>();
+        for (OrdemServico ordem : ordensServico.values()) {
+            if (ordem.getStatus() == status) {
+                resultado.add(ordem);
+            }
+        }
+        return Collections.unmodifiableList(resultado);
+    }
+
+    public double calcularFaturamento() {
+        double faturamento = 0.0;
+        for (OrdemServico ordem : ordensServico.values()) {
+            if (ordem.isPaga()) {
+                faturamento += ordem.getValorPago();
+            }
+        }
+        return faturamento;
+    }
+
+    public List<Peca> getPecas() {
+        return Collections.unmodifiableList(new ArrayList<>(pecas.values()));
     }
 
     public List<Cliente> getClientes() {
@@ -139,17 +206,7 @@ public class AssistenciaTecnica {
     }
 
     public List<OrdemServico> getOrdensServico() {
-        return Collections.unmodifiableList(ordensServico);
-    }
-
-    private List<OrdemServico> listarOrdensPorStatus(Status status) {
-        List<OrdemServico> resultado = new ArrayList<>();
-        for (OrdemServico ordem : ordensServico) {
-            if (ordem.getStatus() == status) {
-                resultado.add(ordem);
-            }
-        }
-        return Collections.unmodifiableList(resultado);
+        return Collections.unmodifiableList(new ArrayList<>(ordensServico.values()));
     }
 
     private int converterId(String id, String entidade) {
